@@ -1,0 +1,15 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# New > Blueprint in the Render dashboard, pick this repository, then paste the
+# Neon connection string (the DATABASE_URL value from your .env) when asked.
+services:
+  - type: web
+    name: expense-tracker
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: master
+    healthCheckPath: /actuator/health
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        sync: false   # postgresql://user:password@ep-xxx.eu-central-1.aws.neon.tech/neondb?sslmode=require

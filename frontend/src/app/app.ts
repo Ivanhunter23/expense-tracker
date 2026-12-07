@@ -1,127 +1,146 @@
-import { Component, signal, inject } from '@angular/core';
-import {HttpClient} from '@angular/common/http';
-import {Expense} from './expense'
-import {DecimalPipe} from '@angular/common'
+import { Component, computed, inject, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import {
+  CATEGORIES,
+  Category,
+  CategorySummary,
+  Expense,
+  ExpenseRequest,
+  categoryLabel,
+} from './expense';
+import { ExpenseApi } from './expense-api';
+
 @Component({
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
-  imports:[DecimalPipe],
+  imports: [DecimalPipe],
 })
 export class App {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(ExpenseApi);
 
   protected readonly title = signal('Mis gastos');
+  protected readonly categories = CATEGORIES;
 
   protected readonly expenses = signal<Expense[]>([]);
-
   protected readonly errorMessage = signal('');
-
   protected readonly selectedCategory = signal('');
-
   protected readonly total = signal(0);
-
   protected readonly editingExpense = signal<Expense | null>(null);
+  protected readonly summary = signal<CategorySummary[]>([]);
 
-    onFilterChange(event: Event): void {
-      const select = event.target as HTMLSelectElement;
-      this.selectedCategory.set(select.value);
-      this.loadExpenses();
+  /** Summary rows with each category's share of all spending, 0–100. */
+  protected readonly summaryWithShare = computed(() => {
+    const rows = this.summary();
+    const grandTotal = rows.reduce((sum, row) => sum + row.total, 0);
+    return rows.map((row) => ({
+      ...row,
+      share: grandTotal > 0 ? Math.round((row.total / grandTotal) * 100) : 0,
+    }));
+  });
 
-      }
-    loadExpenses() {
-      const category = this.selectedCategory();
-      let url = '/api/expenses';
+  /** Newest first; ties broken by id so the order is stable. */
+  protected readonly sortedExpenses = computed(() =>
+    [...this.expenses()].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id),
+  );
 
-       if(category){
-         url = `/api/expenses?category=${category}`;
+  /** Default value for the date input: today in the user's time zone, YYYY-MM-DD. */
+  protected readonly today = new Date().toLocaleDateString('sv-SE');
 
-         }
-       this.http.get<Expense[]>(url).subscribe((data) => {
-           this.expenses.set(data);
-          });
-        }
-      loadTotal(): void{
-        this.http.get<number>('/api/expenses/total').subscribe((value) => {
-          this.total.set(value);
-          });
-        }
-    constructor(){
-      this.loadExpenses();
-      this.loadTotal();
-      }
-    onSubmit(event: Event): void{
-      event.preventDefault();
-      const form = event.target as HTMLFormElement;
-      const values = new FormData(form);
+  protected readonly label = categoryLabel;
 
-      const request = {
-        description: values.get('description'),
-        amount: Number(values.get('amount')),
-        category:values.get('category'),
-        date:values.get('date'),}
+  constructor() {
+    this.loadExpenses();
+    this.loadTotal();
+    this.loadSummary();
+  }
 
-      this.http.post<Expense>('/api/expenses', request).subscribe({
-        next: (savedExpense) => {
-          console.log(savedExpense);
-          this.loadExpenses();
-          this.errorMessage.set('')
-          this.loadTotal();
-          form.reset();
+  onFilterChange(event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    this.selectedCategory.set(select.value);
+    this.loadExpenses();
+  }
 
+  loadExpenses(): void {
+    this.api.list(this.selectedCategory()).subscribe({
+      next: (data) => this.expenses.set(data),
+      error: () => this.errorMessage.set('No se pudo conectar con el servidor'),
+    });
+  }
 
-          },
-        error: (err) => {
-          console.error(err.status);
-          this.errorMessage.set('No se pudo guardar el gasto')
-          }
-        });
-      };
-    deleteExpense(id:number): void {
-      this.http.delete<void>(`/api/expenses/${id}`).subscribe({
-        next: () =>{
-            this.loadExpenses();
-            this.loadTotal();
-          },
+  loadTotal(): void {
+    this.api.total().subscribe((value) => {
+      this.total.set(value);
+    });
+  }
 
-        error: () =>{
-          this.errorMessage.set('No se pudo eliminar el gasto')
-          },
+  loadSummary(): void {
+    this.api.summary().subscribe((rows) => {
+      this.summary.set(rows);
+    });
+  }
 
-        });
-      }
-    startEditing(expense: Expense): void{
-      this.editingExpense.set(expense)
-      this.errorMessage.set('')
-      }
+  onSubmit(event: Event): void {
+    event.preventDefault();
+    const form = event.target as HTMLFormElement;
 
-    cancelEditing(): void {
-      this.editingExpense.set(null);
-      this.errorMessage.set('');
-    }
+    this.api.create(readExpenseForm(form)).subscribe({
+      next: () => {
+        this.errorMessage.set('');
+        this.refresh();
+        form.reset();
+        (form.elements.namedItem('date') as HTMLInputElement).value = this.today;
+      },
+      error: () => this.errorMessage.set('No se pudo guardar el gasto'),
+    });
+  }
 
-    onEditSubmit(event: Event, id: number): void {
-      event.preventDefault();
-      const form = event.target as HTMLFormElement;
-      const values = new FormData(form);
-      const request = {
-        description: values.get('description'),
-        amount: Number(values.get('amount')),
-        category: values.get('category'),
-        date: values.get('date'),
-      };
+  deleteExpense(id: number): void {
+    this.api.delete(id).subscribe({
+      next: () => this.refresh(),
+      error: () => this.errorMessage.set('No se pudo eliminar el gasto'),
+    });
+  }
 
-      this.http.put<Expense>(`/api/expenses/${id}`, request).subscribe({
-        next: () => {
-          this.editingExpense.set(null);
-          this.errorMessage.set('');
-          this.loadExpenses();
-          this.loadTotal();
-        },
-        error: () => {
-          this.errorMessage.set('No se pudo actualizar el gasto');
-        },
-      });
-    }
+  startEditing(expense: Expense): void {
+    this.editingExpense.set(expense);
+    this.errorMessage.set('');
+  }
 
-};
+  cancelEditing(): void {
+    this.editingExpense.set(null);
+    this.errorMessage.set('');
+  }
+
+  onEditSubmit(event: Event, id: number): void {
+    event.preventDefault();
+    const form = event.target as HTMLFormElement;
+
+    this.api.update(id, readExpenseForm(form)).subscribe({
+      next: () => {
+        this.editingExpense.set(null);
+        this.errorMessage.set('');
+        this.refresh();
+      },
+      error: () => this.errorMessage.set('No se pudo actualizar el gasto'),
+    });
+  }
+
+  /** Reload everything that depends on the stored expenses. */
+  private refresh(): void {
+    this.loadExpenses();
+    this.loadTotal();
+    this.loadSummary();
+  }
+}
+
+/** Reads the four inputs shared by the create and edit forms. */
+function readExpenseForm(form: HTMLFormElement): ExpenseRequest {
+  const values = new FormData(form);
+  return {
+    description: String(values.get('description')),
+    amount: Number(values.get('amount')),
+    category: values.get('category') as Category,
+    date: String(values.get('date')),
+  };
+}

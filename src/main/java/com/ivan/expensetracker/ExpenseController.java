@@ -90,4 +90,9 @@ public class ExpenseController {
     public BigDecimal getTotalSpent() {
         return expenseService.getTotalSpent();
     }
+
+    @GetMapping("/summary")
+    public List<CategorySummary> getSummaryByCategory() {
+        return expenseService.getSummaryByCategory();
+    }
 }

@@ -1,40 +1,14 @@
-# Expense Tracker — Angular
+# Expense Tracker frontend
 
-Frontend en Angular 22 y TypeScript. Muestra la descripción, el importe y la
-categoría de los gastos recibidos mediante `GET /api/expenses`.
-
-## Arrancar
-
-Necesitas Node.js compatible con Angular 22 y npm. Prepara y arranca la API en
-el puerto `8081` siguiendo el [README del backend](../README.md).
-
-Desde esta carpeta (`frontend`):
+Angular 22 single-page app for the Expense Tracker API. See the
+[main README](../README.md) for the full project.
 
 ```bash
-npm ci
-npm start
+npm install
+npm start                    # http://localhost:4200, proxies /api to http://localhost:8081
+npm test -- --watch=false    # Vitest component tests
+npm run build                # production build in dist/frontend/browser
 ```
 
-Abre <http://localhost:4200>. El comando `npm start` carga
-`src/proxy.conf.json`: el servidor de desarrollo reenvía `/api/**` a
-`http://localhost:8081`, conservando la ruta. Esta configuración corresponde
-al servidor de desarrollo.
-
-## Verificar
-
-```bash
-npm run build
-npm test -- --watch=false
-```
-
-Las pruebas simulan la respuesta HTTP y comprueban el título y la lista de
-gastos. Para estas pruebas no hace falta arrancar Spring ni PostgreSQL.
-
-## Flujo actual
-
-Angular crea `App`, cuyo constructor llama a `loadExpenses()`. La suscripción
-de `HttpClient` inicia la petición. Cuando llega el array, `expenses.set(data)`
-actualiza la señal; la plantilla lee `expenses()` y `@for` muestra cada gasto.
-
-`expense.ts` describe la forma esperada de los datos para el compilador de
-TypeScript.
+Key files: `src/app/app.ts` (component), `src/app/expense-api.ts` (HTTP calls),
+`src/app/expense.ts` (types and category labels), `src/styles.css` (styles).

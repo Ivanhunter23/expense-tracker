@@ -236,4 +236,18 @@ class ExpenseServiceTest {
         verify(repository).findById(303L);
         verify(repository).save(any(Expense.class));
     }
+
+    @Test
+    void shouldReturnSummaryFromRepository() {
+        List<CategorySummary> summary = List.of(
+                new CategorySummary(Category.FOOD, new BigDecimal("32.70"), 2),
+                new CategorySummary(Category.TRANSPORT, new BigDecimal("3.20"), 1)
+        );
+        when(repository.summarizeByCategory()).thenReturn(summary);
+
+        List<CategorySummary> result = service.getSummaryByCategory();
+
+        assertEquals(summary, result);
+        verify(repository).summarizeByCategory();
+    }
 }
