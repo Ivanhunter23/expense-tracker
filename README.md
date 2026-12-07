@@ -98,8 +98,8 @@ cd frontend && npm install && npm start
 Or run the production image: see
 [docs/06-docker-and-render.md](docs/06-docker-and-render.md#how-the-dockerfile-works).
 
-All settings can be overridden with environment variables (`PORT`, `DB_URL`,
-`DB_USERNAME`, `DB_PASSWORD`, ...); see
+All settings can be overridden with environment variables (`PORT`,
+`DATABASE_URL` or `DB_URL` / `DB_USERNAME` / `DB_PASSWORD`, ...); see
 [docs/01-configuration.md](docs/01-configuration.md).
 
 ## Tests
@@ -130,6 +130,7 @@ Each step has its own commit and a short write-up of how it works:
 5. [Frontend: category summary panel](docs/05-category-summary-panel.md)
 6. [One Docker image on Render with Neon PostgreSQL](docs/06-docker-and-render.md)
 7. [Continuous integration with GitHub Actions](docs/07-continuous-integration.md)
+8. [One `DATABASE_URL` for Neon and Render](docs/08-database-url.md)
 
 The original Spanish API guide, with step-by-step `curl` examples, is in
 [docs/README.es.md](docs/README.es.md).

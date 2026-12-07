@@ -62,24 +62,19 @@ docker run --rm -p 8081:8081 \
 ## Deploying (one time)
 
 1. **Neon**: create a project (region *AWS Europe Central 1 / Frankfurt*, close to
-   the Render region). On the dashboard, *Connect* shows a connection string like
+   the Render region), either in the Neon console or with the Neon CLI
+   (`neon init`, which writes `DATABASE_URL` to `.env`). Copy its connection
+   string:
 
    ```text
-   postgresql://neondb_owner:SECRET@ep-cool-name-123456.eu-central-1.aws.neon.tech/neondb?sslmode=require
+   postgresql://neondb_owner:SECRET@ep-cool-name-123456-pooler.eu-central-1.aws.neon.tech/neondb?sslmode=require
    ```
 
-   Split it into the three variables Spring expects (use the host **without**
-   `-pooler`, so Flyway gets a direct connection):
-
-   | Variable | Value |
-   | --- | --- |
-   | `DB_URL` | `jdbc:postgresql://ep-cool-name-123456.eu-central-1.aws.neon.tech/neondb?sslmode=require` |
-   | `DB_USERNAME` | `neondb_owner` |
-   | `DB_PASSWORD` | `SECRET` |
-
+   The app accepts it unchanged (see [08-database-url.md](08-database-url.md)).
 2. **Render**: *New → Blueprint*, select this repository. Render reads
-   `render.yaml`, asks for the three variables above, builds the Dockerfile and
-   starts the service. Render sets `PORT`; `server.port=${PORT:8081}` picks it up.
+   `render.yaml`, asks for `DATABASE_URL` (paste the string above), builds the
+   Dockerfile and starts the service. Render sets `PORT`;
+   `server.port=${PORT:8081}` picks it up.
 3. On first start Flyway creates the `expenses` table in Neon. Render waits until
    `/actuator/health` answers `UP`, then publishes
    `https://expense-tracker-XXXX.onrender.com`.

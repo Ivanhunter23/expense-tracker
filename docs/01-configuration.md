@@ -14,6 +14,9 @@ database URL. Every value uses Spring's `${NAME:default}` placeholder syntax:
 | `spring.datasource.hikari.maximum-pool-size` | `DB_POOL_SIZE` | `5` |
 | `spring.jpa.show-sql` | `JPA_SHOW_SQL` | `false` |
 
+A single `DATABASE_URL` can replace the three database variables; see
+[08-database-url.md](08-database-url.md).
+
 The `spring-boot-starter-actuator` dependency was added and only the
 `/actuator/health` endpoint is exposed.
 
