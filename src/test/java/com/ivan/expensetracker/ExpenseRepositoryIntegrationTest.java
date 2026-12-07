@@ -87,4 +87,27 @@ class ExpenseRepositoryIntegrationTest {
         assertEquals(replacement.getDescription(), reloaded.getDescription());
         assertEquals(0, replacement.getAmount().compareTo(reloaded.getAmount()));
     }
+
+    @Test
+    void shouldSummarizeExpensesByCategoryInPostgres() {
+        repository.deleteAll();
+        repository.save(new Expense(null, "Mercadona", new BigDecimal("20.20"),
+                Category.FOOD, LocalDate.of(2026, 10, 1)));
+        repository.save(new Expense(null, "Restaurante", new BigDecimal("12.50"),
+                Category.FOOD, LocalDate.of(2026, 10, 2)));
+        repository.save(new Expense(null, "Autobus", new BigDecimal("3.20"),
+                Category.TRANSPORT, LocalDate.of(2026, 10, 3)));
+
+        List<CategorySummary> summary = repository.summarizeByCategory();
+
+        assertEquals(2, summary.size());
+        assertEquals(Category.FOOD, summary.get(0).category());
+        assertEquals(0, new BigDecimal("32.70").compareTo(summary.get(0).total()));
+        assertEquals(2, summary.get(0).count());
+        assertEquals(Category.TRANSPORT, summary.get(1).category());
+        assertEquals(1, summary.get(1).count());
+
+        // Leave the table empty so other tests that count rows are not affected.
+        repository.deleteAll();
+    }
 }

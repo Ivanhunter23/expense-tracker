@@ -238,4 +238,20 @@ class ExpenseControllerWebTest {
 
         verify(expenseService).updateExpense(eq(999L), any(Expense.class));
     }
+
+    @Test
+    void shouldReturnSummaryByCategory() throws Exception {
+        when(expenseService.getSummaryByCategory()).thenReturn(List.of(
+                new CategorySummary(Category.FOOD, new BigDecimal("32.70"), 2),
+                new CategorySummary(Category.TRANSPORT, new BigDecimal("3.20"), 1)
+        ));
+
+        mockMvc.perform(get("/api/expenses/summary"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].category").value("FOOD"))
+                .andExpect(jsonPath("$[0].total").value(32.70))
+                .andExpect(jsonPath("$[0].count").value(2))
+                .andExpect(jsonPath("$[1].category").value("TRANSPORT"));
+    }
 }

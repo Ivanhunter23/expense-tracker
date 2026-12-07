@@ -47,6 +47,10 @@ public class ExpenseService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
+    public List<CategorySummary> getSummaryByCategory() {
+        return repository.summarizeByCategory();
+    }
+
     public Optional<Expense> updateExpense(long id, Expense replacement) {
         return repository.findById(id)
                 .map(existing -> repository.save(new Expense(
