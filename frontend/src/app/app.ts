@@ -1,6 +1,6 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { CATEGORIES, Category, Expense, ExpenseRequest } from './expense';
+import { CATEGORIES, Category, Expense, ExpenseRequest, categoryLabel } from './expense';
 import { ExpenseApi } from './expense-api';
 
 @Component({
@@ -21,6 +21,16 @@ export class App {
   protected readonly total = signal(0);
   protected readonly editingExpense = signal<Expense | null>(null);
 
+  /** Newest first; ties broken by id so the order is stable. */
+  protected readonly sortedExpenses = computed(() =>
+    [...this.expenses()].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id),
+  );
+
+  /** Default value for the date input: today in the user's time zone, YYYY-MM-DD. */
+  protected readonly today = new Date().toLocaleDateString('sv-SE');
+
+  protected readonly label = categoryLabel;
+
   constructor() {
     this.loadExpenses();
     this.loadTotal();
@@ -33,8 +43,9 @@ export class App {
   }
 
   loadExpenses(): void {
-    this.api.list(this.selectedCategory()).subscribe((data) => {
-      this.expenses.set(data);
+    this.api.list(this.selectedCategory()).subscribe({
+      next: (data) => this.expenses.set(data),
+      error: () => this.errorMessage.set('No se pudo conectar con el servidor'),
     });
   }
 
@@ -53,6 +64,7 @@ export class App {
         this.errorMessage.set('');
         this.refresh();
         form.reset();
+        (form.elements.namedItem('date') as HTMLInputElement).value = this.today;
       },
       error: () => this.errorMessage.set('No se pudo guardar el gasto'),
     });
