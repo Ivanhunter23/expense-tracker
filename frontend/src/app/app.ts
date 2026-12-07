@@ -1,127 +1,108 @@
-import { Component, signal, inject } from '@angular/core';
-import {HttpClient} from '@angular/common/http';
-import {Expense} from './expense'
-import {DecimalPipe} from '@angular/common'
+import { Component, inject, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { CATEGORIES, Category, Expense, ExpenseRequest } from './expense';
+import { ExpenseApi } from './expense-api';
+
 @Component({
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
-  imports:[DecimalPipe],
+  imports: [DecimalPipe],
 })
 export class App {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(ExpenseApi);
 
   protected readonly title = signal('Mis gastos');
+  protected readonly categories = CATEGORIES;
 
   protected readonly expenses = signal<Expense[]>([]);
-
   protected readonly errorMessage = signal('');
-
   protected readonly selectedCategory = signal('');
-
   protected readonly total = signal(0);
-
   protected readonly editingExpense = signal<Expense | null>(null);
 
-    onFilterChange(event: Event): void {
-      const select = event.target as HTMLSelectElement;
-      this.selectedCategory.set(select.value);
-      this.loadExpenses();
+  constructor() {
+    this.loadExpenses();
+    this.loadTotal();
+  }
 
-      }
-    loadExpenses() {
-      const category = this.selectedCategory();
-      let url = '/api/expenses';
+  onFilterChange(event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    this.selectedCategory.set(select.value);
+    this.loadExpenses();
+  }
 
-       if(category){
-         url = `/api/expenses?category=${category}`;
+  loadExpenses(): void {
+    this.api.list(this.selectedCategory()).subscribe((data) => {
+      this.expenses.set(data);
+    });
+  }
 
-         }
-       this.http.get<Expense[]>(url).subscribe((data) => {
-           this.expenses.set(data);
-          });
-        }
-      loadTotal(): void{
-        this.http.get<number>('/api/expenses/total').subscribe((value) => {
-          this.total.set(value);
-          });
-        }
-    constructor(){
-      this.loadExpenses();
-      this.loadTotal();
-      }
-    onSubmit(event: Event): void{
-      event.preventDefault();
-      const form = event.target as HTMLFormElement;
-      const values = new FormData(form);
+  loadTotal(): void {
+    this.api.total().subscribe((value) => {
+      this.total.set(value);
+    });
+  }
 
-      const request = {
-        description: values.get('description'),
-        amount: Number(values.get('amount')),
-        category:values.get('category'),
-        date:values.get('date'),}
+  onSubmit(event: Event): void {
+    event.preventDefault();
+    const form = event.target as HTMLFormElement;
 
-      this.http.post<Expense>('/api/expenses', request).subscribe({
-        next: (savedExpense) => {
-          console.log(savedExpense);
-          this.loadExpenses();
-          this.errorMessage.set('')
-          this.loadTotal();
-          form.reset();
+    this.api.create(readExpenseForm(form)).subscribe({
+      next: () => {
+        this.errorMessage.set('');
+        this.refresh();
+        form.reset();
+      },
+      error: () => this.errorMessage.set('No se pudo guardar el gasto'),
+    });
+  }
 
+  deleteExpense(id: number): void {
+    this.api.delete(id).subscribe({
+      next: () => this.refresh(),
+      error: () => this.errorMessage.set('No se pudo eliminar el gasto'),
+    });
+  }
 
-          },
-        error: (err) => {
-          console.error(err.status);
-          this.errorMessage.set('No se pudo guardar el gasto')
-          }
-        });
-      };
-    deleteExpense(id:number): void {
-      this.http.delete<void>(`/api/expenses/${id}`).subscribe({
-        next: () =>{
-            this.loadExpenses();
-            this.loadTotal();
-          },
+  startEditing(expense: Expense): void {
+    this.editingExpense.set(expense);
+    this.errorMessage.set('');
+  }
 
-        error: () =>{
-          this.errorMessage.set('No se pudo eliminar el gasto')
-          },
+  cancelEditing(): void {
+    this.editingExpense.set(null);
+    this.errorMessage.set('');
+  }
 
-        });
-      }
-    startEditing(expense: Expense): void{
-      this.editingExpense.set(expense)
-      this.errorMessage.set('')
-      }
+  onEditSubmit(event: Event, id: number): void {
+    event.preventDefault();
+    const form = event.target as HTMLFormElement;
 
-    cancelEditing(): void {
-      this.editingExpense.set(null);
-      this.errorMessage.set('');
-    }
+    this.api.update(id, readExpenseForm(form)).subscribe({
+      next: () => {
+        this.editingExpense.set(null);
+        this.errorMessage.set('');
+        this.refresh();
+      },
+      error: () => this.errorMessage.set('No se pudo actualizar el gasto'),
+    });
+  }
 
-    onEditSubmit(event: Event, id: number): void {
-      event.preventDefault();
-      const form = event.target as HTMLFormElement;
-      const values = new FormData(form);
-      const request = {
-        description: values.get('description'),
-        amount: Number(values.get('amount')),
-        category: values.get('category'),
-        date: values.get('date'),
-      };
+  /** Reload everything that depends on the stored expenses. */
+  private refresh(): void {
+    this.loadExpenses();
+    this.loadTotal();
+  }
+}
 
-      this.http.put<Expense>(`/api/expenses/${id}`, request).subscribe({
-        next: () => {
-          this.editingExpense.set(null);
-          this.errorMessage.set('');
-          this.loadExpenses();
-          this.loadTotal();
-        },
-        error: () => {
-          this.errorMessage.set('No se pudo actualizar el gasto');
-        },
-      });
-    }
-
-};
+/** Reads the four inputs shared by the create and edit forms. */
+function readExpenseForm(form: HTMLFormElement): ExpenseRequest {
+  const values = new FormData(form);
+  return {
+    description: String(values.get('description')),
+    amount: Number(values.get('amount')),
+    category: values.get('category') as Category,
+    date: String(values.get('date')),
+  };
+}
