@@ -62,4 +62,13 @@ class DatabaseUrlEnvironmentPostProcessorTest {
         assertThrows(IllegalArgumentException.class,
                 () -> DatabaseUrlEnvironmentPostProcessor.toDataSourceProperties("mysql://u:p@host/db"));
     }
+
+    @Test
+    void shouldAcceptQuotedValueAsWrittenByNeonCli() {
+        Map<String, Object> properties = DatabaseUrlEnvironmentPostProcessor.toDataSourceProperties(
+                "\"postgresql://u:p@ep-x-pooler.eu-central-1.aws.neon.tech/neondb?sslmode=require\"");
+
+        assertEquals("jdbc:postgresql://ep-x.eu-central-1.aws.neon.tech/neondb?sslmode=require",
+                properties.get("spring.datasource.url"));
+    }
 }

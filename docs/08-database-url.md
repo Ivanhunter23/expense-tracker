@@ -43,6 +43,9 @@ pasted unchanged into `.env` locally or into Render's environment. When
      in transaction mode, which does not suit Flyway's migration locking; the
      same host without `-pooler` is a direct connection. Five pooled Hikari
      connections are well within Neon's direct connection limit.
+   - Surrounding quotes are removed. `neon init` writes `DATABASE_URL="..."`,
+     and Spring's `.env` import (a properties file) would otherwise keep the
+     quotes as part of the value.
    - `channel_binding=...` is a libpq (`psql`) option that the JDBC driver does
      not understand, so it is dropped. `sslmode=require` is kept: traffic to
      Neon is encrypted.

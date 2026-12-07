@@ -39,7 +39,7 @@ public class DatabaseUrlEnvironmentPostProcessor implements EnvironmentPostProce
     }
 
     static Map<String, Object> toDataSourceProperties(String databaseUrl) {
-        URI uri = URI.create(databaseUrl.trim());
+        URI uri = URI.create(stripQuotes(databaseUrl.trim()));
         String scheme = uri.getScheme();
         if (!"postgres".equals(scheme) && !"postgresql".equals(scheme)) {
             throw new IllegalArgumentException("DATABASE_URL must start with postgresql://");
@@ -79,6 +79,16 @@ public class DatabaseUrlEnvironmentPostProcessor implements EnvironmentPostProce
         return Arrays.stream(rawQuery.split("&"))
                 .filter(parameter -> !parameter.startsWith("channel_binding="))
                 .collect(Collectors.joining("&"));
+    }
+
+    /** Tools such as `neon init` write DATABASE_URL="..."; the .env loader keeps the quotes. */
+    private static String stripQuotes(String value) {
+        if (value.length() >= 2
+                && (value.startsWith("\"") && value.endsWith("\"")
+                || value.startsWith("'") && value.endsWith("'"))) {
+            return value.substring(1, value.length() - 1);
+        }
+        return value;
     }
 
     private static String decode(String value) {

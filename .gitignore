@@ -43,3 +43,7 @@ build/
 /run
 ### Frontend copied into the JAR by the Docker build ###
 src/main/resources/static/
+
+### Neon CLI ###
+.neon
+.env.local
