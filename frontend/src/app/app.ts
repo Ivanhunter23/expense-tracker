@@ -1,6 +1,13 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { CATEGORIES, Category, Expense, ExpenseRequest, categoryLabel } from './expense';
+import {
+  CATEGORIES,
+  Category,
+  CategorySummary,
+  Expense,
+  ExpenseRequest,
+  categoryLabel,
+} from './expense';
 import { ExpenseApi } from './expense-api';
 
 @Component({
@@ -20,6 +27,17 @@ export class App {
   protected readonly selectedCategory = signal('');
   protected readonly total = signal(0);
   protected readonly editingExpense = signal<Expense | null>(null);
+  protected readonly summary = signal<CategorySummary[]>([]);
+
+  /** Summary rows with each category's share of all spending, 0–100. */
+  protected readonly summaryWithShare = computed(() => {
+    const rows = this.summary();
+    const grandTotal = rows.reduce((sum, row) => sum + row.total, 0);
+    return rows.map((row) => ({
+      ...row,
+      share: grandTotal > 0 ? Math.round((row.total / grandTotal) * 100) : 0,
+    }));
+  });
 
   /** Newest first; ties broken by id so the order is stable. */
   protected readonly sortedExpenses = computed(() =>
@@ -34,6 +52,7 @@ export class App {
   constructor() {
     this.loadExpenses();
     this.loadTotal();
+    this.loadSummary();
   }
 
   onFilterChange(event: Event): void {
@@ -52,6 +71,12 @@ export class App {
   loadTotal(): void {
     this.api.total().subscribe((value) => {
       this.total.set(value);
+    });
+  }
+
+  loadSummary(): void {
+    this.api.summary().subscribe((rows) => {
+      this.summary.set(rows);
     });
   }
 
@@ -105,6 +130,7 @@ export class App {
   private refresh(): void {
     this.loadExpenses();
     this.loadTotal();
+    this.loadSummary();
   }
 }
 

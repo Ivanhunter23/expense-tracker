@@ -22,6 +22,7 @@
   }
 
   <div class="layout">
+    <div class="sidebar">
     <section class="card">
       <h2>Nuevo gasto</h2>
       <form class="expense-form" (submit)="onSubmit($event)">
@@ -45,6 +46,31 @@
       </form>
     </section>
 
+    <section class="card" aria-labelledby="summary-title">
+      <h2 id="summary-title">Por categoría</h2>
+      @if (summaryWithShare().length === 0) {
+        <p class="empty summary-empty">Sin datos todavía.</p>
+      } @else {
+        <ul class="summary-list">
+          @for (row of summaryWithShare(); track row.category) {
+            <li class="summary-row" [attr.data-category]="row.category">
+              <div class="summary-line">
+                <span class="summary-label">{{ label(row.category) }}
+                  <small>({{ row.count }})</small>
+                </span>
+                <span class="summary-total">{{ row.total | number: '1.2-2' }} €</span>
+              </div>
+              <div class="bar" role="img" [attr.aria-label]="label(row.category) + ': ' + row.share + '%'">
+                <div class="bar-fill" [style.width.%]="row.share"></div>
+              </div>
+              <span class="summary-share">{{ row.share }}%</span>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+    </div>
+
     <section class="card">
       <div class="card-header">
         <h2>Gastos</h2>
@@ -59,7 +85,7 @@
       </div>
 
       @if (sortedExpenses().length === 0) {
-        <p class="empty">Todavía no hay gastos{{ selectedCategory() ? ' en esta categoría' : '' }}.</p>
+        <p class="empty list-empty">Todavía no hay gastos{{ selectedCategory() ? ' en esta categoría' : '' }}.</p>
       } @else {
         <ul class="expense-list">
           @for (expense of sortedExpenses(); track expense.id) {

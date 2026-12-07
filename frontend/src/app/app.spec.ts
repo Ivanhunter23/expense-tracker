@@ -27,12 +27,13 @@ describe('App', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne({ method: 'GET', url: '/api/expenses' }).flush([]);
     http.expectOne({ method: 'GET', url: '/api/expenses/total' }).flush(0);
+    http.expectOne({ method: 'GET', url: '/api/expenses/summary' }).flush([]);
     await fixture.whenStable();
 
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('h1')?.textContent).toBe('Mis gastos');
     expect(compiled.querySelector('[data-testid="total"]')?.textContent).toContain('0.00 €');
-    expect(compiled.querySelector('.empty')?.textContent).toContain('Todavía no hay gastos');
+    expect(compiled.querySelector('.list-empty')?.textContent).toContain('Todavía no hay gastos');
     expect(compiled.querySelectorAll('.expense-item').length).toBe(0);
   });
 
@@ -44,6 +45,7 @@ describe('App', () => {
       { id: 206, description: 'Comida', amount: 12.5, category: 'FOOD', date: '2026-09-25' },
     ]);
     http.expectOne({ method: 'GET', url: '/api/expenses/total' }).flush(15.7);
+    http.expectOne({ method: 'GET', url: '/api/expenses/summary' }).flush([]);
     await fixture.whenStable();
 
     const compiled = fixture.nativeElement as HTMLElement;
@@ -62,6 +64,7 @@ describe('App', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne({ method: 'GET', url: '/api/expenses' }).flush([expense]);
     http.expectOne({ method: 'GET', url: '/api/expenses/total' }).flush(3.2);
+    http.expectOne({ method: 'GET', url: '/api/expenses/summary' }).flush([]);
     await fixture.whenStable();
 
     const filter = (fixture.nativeElement as HTMLElement).querySelector('.filter select') as HTMLSelectElement;
@@ -70,7 +73,7 @@ describe('App', () => {
     http.expectOne({ method: 'GET', url: '/api/expenses?category=FOOD' }).flush([]);
     await fixture.whenStable();
 
-    expect((fixture.nativeElement as HTMLElement).querySelector('.empty')?.textContent)
+    expect((fixture.nativeElement as HTMLElement).querySelector('.list-empty')?.textContent)
       .toContain('en esta categoría');
   });
 
@@ -79,6 +82,7 @@ describe('App', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne({ method: 'GET', url: '/api/expenses' }).flush([]);
     http.expectOne({ method: 'GET', url: '/api/expenses/total' }).flush(0);
+    http.expectOne({ method: 'GET', url: '/api/expenses/summary' }).flush([]);
     await fixture.whenStable();
 
     const form = (fixture.nativeElement as HTMLElement).querySelector('form') as HTMLFormElement;
@@ -98,6 +102,7 @@ describe('App', () => {
     create.flush({ id: 1, ...create.request.body });
     http.expectOne({ method: 'GET', url: '/api/expenses' }).flush([{ id: 1, ...create.request.body }]);
     http.expectOne({ method: 'GET', url: '/api/expenses/total' }).flush(9.5);
+    http.expectOne({ method: 'GET', url: '/api/expenses/summary' }).flush([]);
     await fixture.whenStable();
 
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Cine');
@@ -108,6 +113,7 @@ describe('App', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne({ method: 'GET', url: '/api/expenses' }).flush([expense]);
     http.expectOne({ method: 'GET', url: '/api/expenses/total' }).flush(3.2);
+    http.expectOne({ method: 'GET', url: '/api/expenses/summary' }).flush([]);
     await fixture.whenStable();
 
     const compiled = fixture.nativeElement as HTMLElement;
@@ -136,6 +142,7 @@ describe('App', () => {
     update.flush({ ...expense, description: 'Billete de tren' });
     http.expectOne({ method: 'GET', url: '/api/expenses' }).flush([{ ...expense, description: 'Billete de tren' }]);
     http.expectOne({ method: 'GET', url: '/api/expenses/total' }).flush(3.2);
+    http.expectOne({ method: 'GET', url: '/api/expenses/summary' }).flush([]);
     await fixture.whenStable();
 
     expect(compiled.textContent).toContain('Billete de tren');
@@ -147,6 +154,7 @@ describe('App', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne({ method: 'GET', url: '/api/expenses' }).flush([expense]);
     http.expectOne({ method: 'GET', url: '/api/expenses/total' }).flush(3.2);
+    http.expectOne({ method: 'GET', url: '/api/expenses/summary' }).flush([]);
     await fixture.whenStable();
 
     const deleteButton = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'))
@@ -155,6 +163,7 @@ describe('App', () => {
     http.expectOne({ method: 'DELETE', url: '/api/expenses/205' }).flush(null);
     http.expectOne({ method: 'GET', url: '/api/expenses' }).flush([]);
     http.expectOne({ method: 'GET', url: '/api/expenses/total' }).flush(0);
+    http.expectOne({ method: 'GET', url: '/api/expenses/summary' }).flush([]);
     await fixture.whenStable();
 
     expect((fixture.nativeElement as HTMLElement).querySelectorAll('.expense-item').length).toBe(0);
@@ -165,6 +174,7 @@ describe('App', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne({ method: 'GET', url: '/api/expenses' }).flush([]);
     http.expectOne({ method: 'GET', url: '/api/expenses/total' }).flush(0);
+    http.expectOne({ method: 'GET', url: '/api/expenses/summary' }).flush([]);
     await fixture.whenStable();
 
     const form = (fixture.nativeElement as HTMLElement).querySelector('form') as HTMLFormElement;
@@ -175,5 +185,25 @@ describe('App', () => {
 
     expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')?.textContent)
       .toContain('No se pudo guardar el gasto');
+  });
+
+  it('should show each category with its share of total spending', async () => {
+    const fixture = TestBed.createComponent(App);
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne({ method: 'GET', url: '/api/expenses' }).flush([]);
+    http.expectOne({ method: 'GET', url: '/api/expenses/total' }).flush(40);
+    http.expectOne({ method: 'GET', url: '/api/expenses/summary' }).flush([
+      { category: 'FOOD', total: 30, count: 2 },
+      { category: 'TRANSPORT', total: 10, count: 1 },
+    ]);
+    await fixture.whenStable();
+
+    const rows = (fixture.nativeElement as HTMLElement).querySelectorAll('.summary-row');
+    expect(rows.length).toBe(2);
+    expect(rows[0].textContent).toContain('Comida');
+    expect(rows[0].textContent).toContain('30.00 €');
+    expect(rows[0].querySelector('.summary-share')?.textContent).toBe('75%');
+    expect((rows[0].querySelector('.bar-fill') as HTMLElement).style.width).toBe('75%');
+    expect(rows[1].querySelector('.summary-share')?.textContent).toBe('25%');
   });
 });
