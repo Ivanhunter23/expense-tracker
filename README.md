@@ -6,7 +6,7 @@ A full-stack personal expense tracker: record expenses, filter them by category
 and see where the money goes. REST API in **Java 21 / Spring Boot**, data in
 **PostgreSQL**, UI in **Angular**, shipped as a single Docker image.
 
-**Live demo:** _coming soon_
+**Live demo:** [expense-tracker-xp71.onrender.com](https://expense-tracker-xp71.onrender.com)
 <sub>Hosted on a free plan: the first visit after a quiet period can take about a minute while the server wakes up.</sub>
 
 ![Desktop view](docs/screenshots/desktop.png)
